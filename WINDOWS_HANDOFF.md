@@ -1,15 +1,17 @@
 # Windows / RTX Handoff
 
-This document is the handoff plan for continuing the SAM failure-analysis project on the Windows machine with an NVIDIA RTX 5070 Ti.
+This document is the handoff plan for continuing the SAM failure-analysis and nanofiber mesh morphology project on the Windows machine with an NVIDIA RTX 5070 Ti.
 
 ## Current Status
 
 - The Mac/MPS full benchmark was stopped intentionally.
 - Partial Mac benchmark rows exist under `outputs/benchmark/`, but they should not be mixed with CUDA results.
 - The Windows machine should run a clean full benchmark under `outputs/benchmark_cuda/`.
+- The nanofiber mesh morphology benchmark should run under `outputs/nanofiber_cuda/`.
 - The current repository contains:
   - representative figure script,
   - repeated benchmark script,
+  - nanofiber mesh morphology benchmark,
   - report draft,
   - strict review notes,
   - reproducibility notes,
@@ -25,6 +27,8 @@ The full benchmark is computationally heavy:
 - total: 2970 raw SAM evaluations for `n=30`, `prompt_variants=5`.
 
 The RTX 5070 Ti should run this much faster than Apple MPS and is the better machine for final results.
+
+The nanofiber benchmark is also useful on Windows because the optional SAM full-box baseline can be run without slowing down the rest of the project.
 
 ## GitHub Transfer
 
@@ -96,8 +100,32 @@ Expected key outputs:
 - `outputs/benchmark_cuda/benchmark_summary.csv`
 - `outputs/benchmark_cuda/paired_comparisons.csv`
 - `outputs/benchmark_cuda/prompt_sensitivity.csv`
+- `outputs/benchmark_cuda/rescue_analysis.csv`
 - `outputs/benchmark_cuda/figures/*.pdf`
 - `outputs/benchmark_cuda/run_info.json`
+
+## Nanofiber Mesh Morphology Benchmark
+
+Run the nanofiber benchmark without SAM first. This is fast and verifies the synthetic morphology protocol:
+
+```powershell
+python scripts/run_nanofiber_mesh_benchmark.py --n 30 --densities 8 18 32 --radii 2 4 7 --output-dir outputs/nanofiber_cuda
+```
+
+Then run the optional SAM full-box baseline if CUDA is working:
+
+```powershell
+python scripts/run_nanofiber_mesh_benchmark.py --n 30 --densities 8 18 32 --radii 2 4 7 --output-dir outputs/nanofiber_cuda_sam --include-sam
+```
+
+Expected key outputs:
+
+- `outputs/nanofiber_cuda/nanofiber_metrics.csv`
+- `outputs/nanofiber_cuda/nanofiber_summary.csv`
+- `outputs/nanofiber_cuda/figures/*.pdf`
+- `outputs/nanofiber_cuda/run_info.json`
+
+Interpretation guardrail: do not describe connected-component counts as true fiber counts. Use radius error, centerline F1, line-density error, and junction radius bias as the main morphology measures.
 
 ## Representative Figures
 
@@ -117,7 +145,8 @@ Because generated outputs are ignored by default, either:
 2. force-add only the final summary artifacts:
 
 ```powershell
-git add -f outputs/benchmark_cuda/benchmark_summary.csv outputs/benchmark_cuda/paired_comparisons.csv outputs/benchmark_cuda/prompt_sensitivity.csv outputs/benchmark_cuda/run_info.json outputs/benchmark_cuda/figures
+git add -f outputs/benchmark_cuda/benchmark_summary.csv outputs/benchmark_cuda/paired_comparisons.csv outputs/benchmark_cuda/prompt_sensitivity.csv outputs/benchmark_cuda/rescue_analysis.csv outputs/benchmark_cuda/run_info.json outputs/benchmark_cuda/figures
+git add -f outputs/nanofiber_cuda/nanofiber_summary.csv outputs/nanofiber_cuda/run_info.json outputs/nanofiber_cuda/figures
 git commit -m "Add CUDA benchmark results"
 git push
 ```
@@ -130,5 +159,6 @@ Back on the Mac or in the same Windows repo:
 
 1. Replace pilot values in `report_draft.md` with `outputs/benchmark_cuda` results.
 2. Use PDF figures from `outputs/benchmark_cuda/figures`.
-3. Add 3 to 5 self-shot real images or a short real video validation if possible.
-4. Export the final report PDF.
+3. Add nanofiber morphology results from `outputs/nanofiber_cuda`.
+4. Add 3 to 5 self-shot real images, real SEM-like crops, or a short real video validation if possible.
+5. Export the final report PDF.

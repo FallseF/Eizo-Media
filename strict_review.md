@@ -2,7 +2,7 @@
 
 ## Current Verdict
 
-The project is now beyond a pure strategy memo: it has a reproducible SAM experiment script, generated metrics, report-ready figures, and a repeated benchmark script for paired seed-level analysis. It is still not final-submission safe until the full benchmark and external-validity check are completed.
+The project is now beyond a pure strategy memo: it has reproducible SAM failure scripts, a repeated paired benchmark, and a nanofiber mesh morphology benchmark that turns the thin-structure failure case into a realistic measurement problem. It is still not final-submission safe until the full Windows/CUDA benchmarks and external-validity check are completed.
 
 ## What Is Strong Enough
 
@@ -17,6 +17,11 @@ The project is now beyond a pure strategy memo: it has a reproducible SAM experi
   - kernel=51, point prompt: IoU 0.488.
   - kernel=51, temporal-prior box: IoU 0.900.
 - `scripts/run_sam_benchmark.py` addresses the prior N=1 weakness by supporting repeated synthetic scenes, bootstrap confidence intervals, Wilson failure-rate intervals, paired Delta IoU comparisons, and prompt-sensitivity statistics.
+- `scripts/run_nanofiber_mesh_benchmark.py` gives the project a stronger application case:
+  - controlled synthetic nanofiber meshes,
+  - known foreground masks, centerlines, and radius maps,
+  - classical baselines plus optional SAM full-box baseline,
+  - radius MAE, centerline F1, line-density error, and junction radius bias.
 
 ## What Is Risky
 
@@ -28,10 +33,15 @@ The project is now beyond a pure strategy memo: it has a reproducible SAM experi
   - width=2, multi-point prompt: IoU 0.000 due to severe over-segmentation.
 - The multi-point condition is intentionally bad as currently designed; it should be framed as a prompt-sensitivity failure, not an improvement.
 - The temporal-prior box is an oracle-like synthetic setup. In a real video, deriving the box from the previous frame would require tracking and failure handling.
+- Nanofiber "fiber count" is dangerous:
+  - connected components are not true fiber counts,
+  - real 2-D mesh images make individual fiber identity ambiguous at crossings and crop boundaries,
+  - report generated fiber count only for synthetic scenes where the generator defines it.
+- Radius in real images is not physical unless nm/pixel calibration is available.
 
 ## If This Were Submitted Now
 
-Likely outcome: passable evidence base, but vulnerable to the criticism "controlled toy examples only."
+Likely outcome: stronger than the original SAM-only plan because nanofiber measurement gives the work a concrete purpose. Still vulnerable to the criticism "controlled toy examples only" unless a small real-image check is added and the wording stays cautious.
 
 The report could still pass if it is honest and precise. It would be weak if it overclaims.
 
@@ -40,11 +50,12 @@ The report could still pass if it is honest and precise. It would be weak if it 
 Before final PDF submission, do both:
 
 - run `python3 scripts/run_sam_benchmark.py --n 30 --prompt-variants 5 --output-dir outputs/benchmark`,
+- run `python3 scripts/run_nanofiber_mesh_benchmark.py --n 30 --densities 8 18 32 --radii 2 4 7 --output-dir outputs/nanofiber_mesh`,
 - add at least one external-validity check:
 
 - 3 to 5 self-shot real images with qualitative SAM outputs,
 - a short self-shot video split into frames, showing point prompt instability and temporal-prior stabilization,
-- a small real-image appendix figure clearly labeled as external-validity check.
+- a small real-image or SEM-like crop figure clearly labeled as external-validity check.
 
 ## Writing Rules
 
@@ -53,3 +64,4 @@ Before final PDF submission, do both:
 - Use "controlled stress test" for synthetic data.
 - Do not claim statistical generality.
 - Do not call a prompt change an algorithmic improvement; call it a lightweight prompt-engineering improvement.
+- Do not claim nanofiber counting. Say morphology measurement: radius, centerline, line density, and junction-related bias.

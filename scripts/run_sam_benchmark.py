@@ -32,6 +32,7 @@ from run_sam_experiments import (
     display_label,
     mask_metrics,
     save_figure,
+    style_axis,
 )
 
 
@@ -115,6 +116,24 @@ class SensitivityRow:
     worst_iou: float
     best_worst_gap: float
     prompt_failure_rate: float
+
+
+@dataclass(frozen=True)
+class RescueRow:
+    comparison: str
+    experiment: str
+    severity_subset: str
+    method_a: str
+    method_b: str
+    n_pairs: int
+    baseline_failures: int
+    rescued: int
+    harmed: int
+    rescue_rate: float
+    harm_rate: float
+    baseline_failure_rate: float
+    intervention_failure_rate: float
+    mean_delta_iou: float
 
 
 def rng_for(base_seed: int, *values: int) -> np.random.Generator:
@@ -609,6 +628,119 @@ def make_sensitivity(rows: list[BenchmarkRow]) -> list[SensitivityRow]:
     return output
 
 
+def rescue_pair(
+    rows: list[BenchmarkRow],
+    experiment: str,
+    severity_filter,
+    method_a: str,
+    method_b: str,
+    label: str,
+) -> RescueRow:
+    scene_rows = aggregate_scene_means(rows)
+    by_key = {
+        (row.severity, row.seed, row.method): row
+        for row in scene_rows
+        if row.experiment == experiment and severity_filter(row.severity)
+    }
+    keys = sorted({(severity, seed) for (severity, seed, method) in by_key if method == method_a})
+    paired = []
+    for severity, seed in keys:
+        a = by_key.get((severity, seed, method_a))
+        b = by_key.get((severity, seed, method_b))
+        if a is not None and b is not None:
+            paired.append((a, b))
+
+    baseline_failures = sum(a.practical_failure for a, _ in paired)
+    nonfailures = len(paired) - baseline_failures
+    rescued = sum(a.practical_failure and not b.practical_failure for a, b in paired)
+    harmed = sum((not a.practical_failure) and b.practical_failure for a, b in paired)
+    deltas = [b.iou - a.iou for a, b in paired]
+    return RescueRow(
+        comparison=label,
+        experiment=experiment,
+        severity_subset="predefined hard subset",
+        method_a=method_a,
+        method_b=method_b,
+        n_pairs=len(paired),
+        baseline_failures=baseline_failures,
+        rescued=rescued,
+        harmed=harmed,
+        rescue_rate=float(rescued / baseline_failures) if baseline_failures else float("nan"),
+        harm_rate=float(harmed / nonfailures) if nonfailures else float("nan"),
+        baseline_failure_rate=float(np.mean([a.practical_failure for a, _ in paired])) if paired else float("nan"),
+        intervention_failure_rate=float(np.mean([b.practical_failure for _, b in paired])) if paired else float("nan"),
+        mean_delta_iou=float(np.mean(deltas)) if deltas else float("nan"),
+    )
+
+
+def make_rescue_analysis(rows: list[BenchmarkRow]) -> list[RescueRow]:
+    return [
+        rescue_pair(
+            rows,
+            "low_contrast",
+            lambda s: s <= 3,
+            "point",
+            "box",
+            "Low contrast: point to box",
+        ),
+        rescue_pair(
+            rows,
+            "low_contrast",
+            lambda s: s <= 3,
+            "box",
+            "box_contrast_x6",
+            "Low contrast: box to contrast",
+        ),
+        rescue_pair(
+            rows,
+            "motion_blur",
+            lambda s: s >= 31,
+            "point",
+            "box_exact",
+            "Motion blur: point to temporal box",
+        ),
+        rescue_pair(
+            rows,
+            "motion_blur",
+            lambda s: s >= 31,
+            "point",
+            "box_jittered",
+            "Motion blur: point to jittered box",
+        ),
+        rescue_pair(
+            rows,
+            "thin_structure",
+            lambda s: s <= 5,
+            "box",
+            "point",
+            "Thin structure: box to point",
+        ),
+        rescue_pair(
+            rows,
+            "thin_structure",
+            lambda s: s <= 5,
+            "point",
+            "multi_point",
+            "Thin structure: point to multi-point",
+        ),
+    ]
+
+
+METHOD_ORDER = {
+    "point": 0,
+    "box": 1,
+    "box_exact": 1,
+    "box_jittered": 2,
+    "multi_point": 2,
+    "box_contrast_x3": 2,
+    "box_contrast_x6": 3,
+}
+
+
+def ordered_methods(methods: Iterable[str]) -> list[str]:
+    return sorted(methods, key=lambda method: (METHOD_ORDER.get(method, 99), method))
+
+
 def method_label(method: str) -> str:
     labels = {
         "box_contrast_x3": "Box + contrast x3",
@@ -626,7 +758,7 @@ def plot_summary(summary: list[SummaryRow], out_dir: Path) -> None:
         ("thin_structure", "Line width (px)", "benchmark_thin_structure_iou.png", True),
     ]:
         rows = [row for row in summary if row.experiment == experiment]
-        methods = sorted({row.method for row in rows})
+        methods = ordered_methods({row.method for row in rows})
         fig, axis = plt.subplots(figsize=(3.35, 2.25))
         for color, method in zip([COLORS["blue"], COLORS["orange"], COLORS["green"], COLORS["purple"]], methods):
             values = sorted([row for row in rows if row.method == method], key=lambda r: r.severity)
@@ -647,11 +779,9 @@ def plot_summary(summary: list[SummaryRow], out_dir: Path) -> None:
         axis.set_xlabel(xlabel)
         axis.set_ylabel("Mean IoU (95% CI)")
         axis.set_ylim(0, 1.05)
-        axis.grid(True, axis="y", color="#D9D9D9", linewidth=0.45)
         if invert:
             axis.invert_xaxis()
-        axis.spines["top"].set_visible(False)
-        axis.spines["right"].set_visible(False)
+        style_axis(axis)
         axis.legend(frameon=False, loc="lower left", handlelength=1.5, borderaxespad=0.2)
         fig.tight_layout()
         save_figure(fig, out_dir / filename)
@@ -668,9 +798,7 @@ def plot_paired(paired: list[PairedRow], out_dir: Path) -> None:
     axis.set_yticks(y)
     axis.set_yticklabels([row.comparison.replace(": ", "\n") for row in paired])
     axis.set_xlabel("Paired ΔIoU (method B - A)")
-    axis.grid(True, axis="x", color="#D9D9D9", linewidth=0.45)
-    axis.spines["top"].set_visible(False)
-    axis.spines["right"].set_visible(False)
+    style_axis(axis)
     fig.tight_layout()
     save_figure(fig, out_dir / "benchmark_paired_delta_forest.png")
     plt.close(fig)
@@ -693,18 +821,90 @@ def plot_sensitivity(sensitivity: list[SensitivityRow], out_dir: Path) -> None:
     axis.set_xticklabels([method_label(method) for method in methods])
     axis.set_ylabel("Best-worst IoU gap")
     axis.set_ylim(0, 1.05)
-    axis.grid(True, axis="y", color="#D9D9D9", linewidth=0.45)
-    axis.spines["top"].set_visible(False)
-    axis.spines["right"].set_visible(False)
+    style_axis(axis)
     fig.tight_layout()
     save_figure(fig, out_dir / "benchmark_prompt_sensitivity.png")
     plt.close(fig)
 
 
+def plot_rescue(rescue: list[RescueRow], out_dir: Path) -> None:
+    if not rescue:
+        return
+    fig, axis = plt.subplots(figsize=(3.85, 2.75))
+    y = np.arange(len(rescue))
+    rescue_rate = np.asarray([0.0 if math.isnan(row.rescue_rate) else row.rescue_rate for row in rescue])
+    harm_rate = np.asarray([0.0 if math.isnan(row.harm_rate) else row.harm_rate for row in rescue])
+    axis.barh(y, rescue_rate, color=COLORS["green"], height=0.58, label="Rescued failures")
+    axis.barh(y, -harm_rate, color=COLORS["red"], height=0.58, label="New failures")
+    axis.axvline(0, color="#222222", linewidth=0.7)
+    axis.set_yticks(y)
+    axis.set_yticklabels([row.comparison.replace(": ", "\n") for row in rescue])
+    axis.set_xlabel("Rate among paired scenes")
+    axis.set_xlim(-1.0, 1.0)
+    style_axis(axis)
+    axis.legend(frameon=False, loc="lower right", handlelength=1.2)
+    fig.tight_layout()
+    save_figure(fig, out_dir / "benchmark_rescue_rate.png")
+    plt.close(fig)
+
+
+def plot_failure_phase(summary: list[SummaryRow], out_dir: Path) -> None:
+    specs = [
+        (
+            "low_contrast",
+            "RGB difference",
+            [80, 40, 15, 5, 3, 2],
+            ["point", "box", "box_contrast_x3", "box_contrast_x6"],
+            "benchmark_low_contrast_failure_phase.png",
+        ),
+        (
+            "motion_blur",
+            "Motion blur kernel",
+            [1, 7, 15, 31, 51],
+            ["point", "box_jittered", "box_exact"],
+            "benchmark_motion_blur_failure_phase.png",
+        ),
+        (
+            "thin_structure",
+            "Line width (px)",
+            [20, 10, 5, 2],
+            ["box", "point", "multi_point"],
+            "benchmark_thin_structure_failure_phase.png",
+        ),
+    ]
+    lookup = {(row.experiment, row.severity, row.method): row.failure_rate for row in summary}
+    for experiment, xlabel, severities, methods, filename in specs:
+        data = np.asarray(
+            [[lookup.get((experiment, float(severity), method), float("nan")) for severity in severities] for method in methods],
+            dtype=float,
+        )
+        if np.isnan(data).all():
+            continue
+        fig, axis = plt.subplots(figsize=(3.55, 1.0 + 0.32 * len(methods)))
+        image = axis.imshow(data, vmin=0, vmax=1, aspect="auto", cmap="viridis")
+        axis.set_xticks(range(len(severities)))
+        axis.set_xticklabels([str(severity) for severity in severities])
+        axis.set_yticks(range(len(methods)))
+        axis.set_yticklabels([method_label(method) for method in methods])
+        axis.set_xlabel(xlabel)
+        for i, method in enumerate(methods):
+            for j, _ in enumerate(severities):
+                value = data[i, j]
+                if not math.isnan(value):
+                    axis.text(j, i, f"{value:.2f}", ha="center", va="center", fontsize=5.5, color="white" if value < 0.45 else "black")
+        style_axis(axis)
+        cbar = fig.colorbar(image, ax=axis, fraction=0.045, pad=0.025)
+        cbar.set_label("Practical failure rate")
+        cbar.ax.tick_params(direction="in", length=2.5, width=0.6)
+        fig.tight_layout()
+        save_figure(fig, out_dir / filename)
+        plt.close(fig)
+
+
 def run_benchmark(
     args: argparse.Namespace,
     metrics_path: Path,
-) -> tuple[list[BenchmarkRow], list[SummaryRow], list[PairedRow], list[SensitivityRow]]:
+) -> tuple[list[BenchmarkRow], list[SummaryRow], list[PairedRow], list[SensitivityRow], list[RescueRow]]:
     device = choose_device()
     print(f"Loading {args.model_id} on {device}...", flush=True)
     runner = SamRunner(args.model_id, device)
@@ -787,7 +987,8 @@ def run_benchmark(
     summary = make_summary(rows, args.seed)
     paired = make_paired(rows, args.seed)
     sensitivity = make_sensitivity(rows)
-    return rows, summary, paired, sensitivity
+    rescue = make_rescue_analysis(rows)
+    return rows, summary, paired, sensitivity, rescue
 
 
 def main() -> None:
@@ -810,13 +1011,16 @@ def main() -> None:
         metrics_path.unlink()
 
     start = time.time()
-    rows, summary, paired, sensitivity = run_benchmark(args, metrics_path)
+    rows, summary, paired, sensitivity, rescue = run_benchmark(args, metrics_path)
     write_csv(summary, out_dir / "benchmark_summary.csv")
     write_csv(paired, out_dir / "paired_comparisons.csv")
     write_csv(sensitivity, out_dir / "prompt_sensitivity.csv")
+    write_csv(rescue, out_dir / "rescue_analysis.csv")
     plot_summary(summary, fig_dir)
     plot_paired(paired, fig_dir)
     plot_sensitivity(sensitivity, fig_dir)
+    plot_rescue(rescue, fig_dir)
+    plot_failure_phase(summary, fig_dir)
 
     run_info = {
         "model_id": args.model_id,

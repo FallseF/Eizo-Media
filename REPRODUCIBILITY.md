@@ -60,6 +60,18 @@ Full synthetic benchmark protocol:
 python3 scripts/run_sam_benchmark.py --n 30 --prompt-variants 5 --output-dir outputs/benchmark
 ```
 
+Nanofiber mesh morphology smoke test:
+
+```bash
+python3 scripts/run_nanofiber_mesh_benchmark.py --n 1 --densities 8 18 --radii 2 4 --output-dir outputs/nanofiber_smoke
+```
+
+Nanofiber mesh morphology protocol:
+
+```bash
+python3 scripts/run_nanofiber_mesh_benchmark.py --n 30 --densities 8 18 32 --radii 2 4 7 --output-dir outputs/nanofiber_mesh
+```
+
 ## Expected Runtime
 
 On Apple MPS, `run_sam_experiments.py` should be roughly one to two minutes after the model is cached. The full `n=30` benchmark is much heavier because it evaluates thousands of SAM prompts; run it when the machine can be left working for an extended period.
@@ -75,6 +87,15 @@ On Apple MPS, `run_sam_experiments.py` should be roughly one to two minutes afte
 - Continuous uncertainty: seed-level bootstrap 95% confidence intervals.
 - Failure-rate uncertainty: Wilson 95% confidence intervals.
 - Prompt sensitivity: best-worst IoU gap and within-scene prompt failure rate.
+
+## Nanofiber Morphology Design
+
+- Independent sample: one synthetic nanofiber mesh crop.
+- Controlled factors: generated fiber count, fiber radius in pixels, contrast, blur, and seed.
+- Synthetic truth: foreground mask, centerline, radius map, generated fiber count, and junction mask.
+- Main metrics: mask IoU, Boundary F1, centerline recall, centerline F1, radius MAE, non-junction radius MAE, junction radius bias, and line-density error.
+- Count warning: connected-component count is reported only to show why component counting is not equivalent to true fiber counting.
+- Optional SAM baseline: `--include-sam` runs a full-box prompt over the crop and should be interpreted as a baseline, not a complete fiber-analysis method.
 
 ## Known Non-Determinism
 

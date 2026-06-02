@@ -45,22 +45,42 @@ def configure_matplotlib() -> None:
             "font.size": 7,
             "axes.labelsize": 7,
             "axes.titlesize": 7,
+            "axes.grid": False,
             "xtick.labelsize": 6.5,
             "ytick.labelsize": 6.5,
             "legend.fontsize": 6.5,
+            "legend.handletextpad": 0.4,
+            "legend.borderpad": 0.2,
             "axes.linewidth": 0.6,
+            "xtick.direction": "in",
+            "ytick.direction": "in",
             "xtick.major.width": 0.6,
             "ytick.major.width": 0.6,
-            "xtick.major.size": 2.5,
-            "ytick.major.size": 2.5,
-            "lines.linewidth": 1.2,
-            "lines.markersize": 3.5,
+            "xtick.major.size": 3.0,
+            "ytick.major.size": 3.0,
+            "lines.linewidth": 1.05,
+            "lines.markersize": 3.2,
+            "axes.facecolor": "white",
+            "figure.facecolor": "white",
             "figure.dpi": 180,
             "savefig.dpi": 600,
             "savefig.bbox": "tight",
             "savefig.pad_inches": 0.02,
         }
     )
+
+
+def style_axis(axis: plt.Axes, *, hide_top_right: bool = True) -> None:
+    """Apply the shared no-grid, inward-tick figure treatment."""
+    axis.grid(False)
+    axis.tick_params(axis="both", which="major", direction="in", length=3.0, width=0.6, pad=2, top=False, right=False)
+    axis.tick_params(axis="both", which="minor", direction="in", length=1.8, width=0.5, top=False, right=False)
+    for spine in axis.spines.values():
+        spine.set_linewidth(0.6)
+        spine.set_color("#222222")
+    if hide_top_right:
+        axis.spines["top"].set_visible(False)
+        axis.spines["right"].set_visible(False)
 
 
 def save_figure(fig: plt.Figure, output_path: Path) -> None:
@@ -530,13 +550,11 @@ def plot_experiment(
     axis.set_xlabel(xlabel)
     axis.set_ylabel("IoU")
     axis.set_ylim(0, 1.05)
-    axis.grid(True, axis="y", color="#D9D9D9", linewidth=0.45)
     axis.xaxis.set_major_locator(MaxNLocator(nbins=5))
     axis.yaxis.set_major_locator(MaxNLocator(nbins=5))
     if invert_x:
         axis.invert_xaxis()
-    axis.spines["top"].set_visible(False)
-    axis.spines["right"].set_visible(False)
+    style_axis(axis)
     axis.legend(frameon=False, loc="lower left", handlelength=1.8, borderaxespad=0.2)
     fig.tight_layout()
     save_figure(fig, output_dir / filename)
