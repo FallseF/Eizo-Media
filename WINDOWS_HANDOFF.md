@@ -88,6 +88,8 @@ If it stops midway, resume:
 python scripts/run_sam_benchmark.py --n 30 --prompt-variants 5 --output-dir outputs/benchmark_cuda --resume
 ```
 
+If the RTX machine is stable and time allows, see `RTX_EXPERIMENT_PLAN.md` for harder experiments such as `n=100`, model-scale ablations, and prompt-robustness stress tests.
+
 Expected key outputs:
 
 - `outputs/benchmark_cuda/benchmark_metrics.csv`

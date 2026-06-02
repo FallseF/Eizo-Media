@@ -19,6 +19,8 @@ Official references:
 
 Use `WINDOWS_HANDOFF.md` to continue the full benchmark on the Windows machine with the RTX 5070 Ti. The final CUDA benchmark should be written to `outputs/benchmark_cuda/` and kept separate from the partial Mac/MPS output.
 
+For more ambitious RTX-only experiments, see `RTX_EXPERIMENT_PLAN.md`.
+
 ## Strict Framing
 
 The assignment is not satisfied by only running SAM. The report must show:

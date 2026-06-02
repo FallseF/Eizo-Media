@@ -29,6 +29,7 @@ Objective: perform rigorous experimental validation and produce a report capable
 - No self-shot real-image or real-video external-validity check has been added.
 - Final PDF report has not been produced.
 - Current pilot values must not be presented as final journal-level evidence.
+- RTX-only hard experiments are planned in `RTX_EXPERIMENT_PLAN.md` but have not been run.
 
 ## Current Status
 
