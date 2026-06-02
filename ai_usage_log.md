@@ -18,7 +18,7 @@
 
 - Confirm the official UTOL deadline.
 - Confirm personal information for the report: name, student ID, department, lab, and research topic.
-- Decide whether to include only synthetic data or add a small number of self-shot real images.
+- Decided to add a small SEM-only qualitative stress subset from mounted Google Drive images, while keeping quantitative claims synthetic-only.
 - Review and edit all report wording so it is not a direct copy of AI-generated text.
 
 ## Human Verification Required

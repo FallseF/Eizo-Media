@@ -73,3 +73,17 @@ python3 scripts/run_nanofiber_mesh_benchmark.py --n 30 --densities 8 18 32 --rad
 - Do not generalize synthetic results directly to real SEM images.
 - Do not treat a high IoU mask as sufficient for radius measurement.
 - Do report where a method fails: missing thin fibers, thickening at crossings, background leakage, unstable centerlines, or density-dependent radius bias.
+
+## Real SEM Stress Subset
+
+`data/real_nanofiber_sem/` is a SEM-only qualitative stress subset selected from mounted Google Drive microscopy images. It is not a labeled real-image benchmark.
+
+Use it to show that the synthetic failure axes are visually plausible in real SEM images:
+
+- blurred crossing-rich fields,
+- sparse but overlapping fibers,
+- curved fibers,
+- denser crossing fields,
+- high-magnification junctions.
+
+Do not mix this subset with optical/light-microscopy examples unless the report explicitly introduces a cross-modality comparison.

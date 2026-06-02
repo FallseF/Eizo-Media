@@ -134,7 +134,7 @@ Use one figure to make the research feel sharper:
 - Temporal-prior experiment is simulated; real videos require tracking and camera motion handling.
 - Nanofiber radius is in pixels unless nm/pixel calibration is available.
 - Individual fiber counts are ill-defined in dense real 2-D mesh projections.
-- Add real self-shot images or a short video before final submission if possible.
+- Include the SEM-only qualitative stress subset from `data/real_nanofiber_sem/`; do not mix optical images into the same evidence bucket.
 
 ## 10. AI Usage and Discussion
 

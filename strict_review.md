@@ -51,11 +51,11 @@ Before final PDF submission, do both:
 
 - run `python3 scripts/run_sam_benchmark.py --n 30 --prompt-variants 5 --output-dir outputs/benchmark`,
 - run `python3 scripts/run_nanofiber_mesh_benchmark.py --n 30 --densities 8 18 32 --radii 2 4 7 --output-dir outputs/nanofiber_mesh`,
-- add at least one external-validity check:
+- add at least one external-validity check using `data/real_nanofiber_sem/`:
 
-- 3 to 5 self-shot real images with qualitative SAM outputs,
-- a short self-shot video split into frames, showing point prompt instability and temporal-prior stabilization,
-- a small real-image or SEM-like crop figure clearly labeled as external-validity check.
+- 3 to 5 SEM images with qualitative SAM or baseline outputs,
+- a small real-SEM crop figure clearly labeled as non-supervised external-validity evidence,
+- optional video frames only if the final report introduces a separate motion/temporal argument.
 
 ## Writing Rules
 

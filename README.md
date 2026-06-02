@@ -167,7 +167,8 @@ This is a working experimental scaffold, not yet a final submission. Strict revi
 - Stronger after pivot: nanofiber meshes connect SAM failure analysis to a concrete morphology-measurement task.
 - Risky: thin-structure results must be framed as prompt sensitivity, not as a universal SAM limitation.
 - Risky: do not treat connected-component counts as true nanofiber counts.
-- Risky: synthetic-only evaluation is controlled but weak for broad real-world claims.
+- Risky: synthetic evaluation is controlled but weak for broad real-world claims.
+- Improved: `data/real_nanofiber_sem/` now adds a SEM-only qualitative stress subset for external-validity checks.
 - Improved: the repeated benchmark now supports n=30 seed-level paired analysis with confidence intervals.
 - Improved: figure styling now uses a cleaner publication-oriented style with no grid and inward ticks.
 
@@ -177,5 +178,5 @@ Before submitting, add:
 - GitHub URL in the report,
 - selected final figures only,
 - clear limitations explaining synthetic data and prompt assumptions,
-- preferably a few self-shot real images or video frames,
+- qualitative use of the SEM subset clearly labeled as non-supervised external-validity evidence,
 - UTOL deadline confirmation.
