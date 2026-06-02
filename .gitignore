@@ -1,0 +1,19 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local caches and large model artifacts
+.cache/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Generated experiment outputs. Keep the README, regenerate results per machine.
+outputs/*
+!outputs/README.md
